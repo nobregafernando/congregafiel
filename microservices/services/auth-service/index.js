@@ -33,6 +33,21 @@ function gerarCodigo(nomeIgreja) {
   return prefixo + digitos;
 }
 
+// Critério de senha forte (espelhado do frontend e das demais APIs)
+const MSG_SENHA_FRACA =
+  "A senha deve ter ao menos 8 caracteres, com maiúscula, minúscula, número e caractere especial";
+
+function senhaForte(senha) {
+  const s = senha || "";
+  return (
+    s.length >= 8 &&
+    /[A-Z]/.test(s) &&
+    /[a-z]/.test(s) &&
+    /\d/.test(s) &&
+    /[^A-Za-z0-9]/.test(s)
+  );
+}
+
 // -------------------------------------------------------
 // POST /api/auth/registrar-igreja
 // -------------------------------------------------------
@@ -42,8 +57,8 @@ app.post("/api/auth/registrar-igreja", async (req, res) => {
   if (!nome_pastor || !nome_igreja || !email || !senha) {
     return res.status(400).json({ erro: "nome_pastor, nome_igreja, email e senha são obrigatórios" });
   }
-  if (senha.length < 6) {
-    return res.status(400).json({ erro: "A senha deve ter pelo menos 6 caracteres" });
+  if (!senhaForte(senha)) {
+    return res.status(400).json({ erro: MSG_SENHA_FRACA });
   }
 
   try {
@@ -117,8 +132,8 @@ app.post("/api/auth/registrar-membro", async (req, res) => {
   if (!nome_completo || !email || !codigo_igreja || !senha) {
     return res.status(400).json({ erro: "nome_completo, email, codigo_igreja e senha são obrigatórios" });
   }
-  if (senha.length < 6) {
-    return res.status(400).json({ erro: "A senha deve ter pelo menos 6 caracteres" });
+  if (!senhaForte(senha)) {
+    return res.status(400).json({ erro: MSG_SENHA_FRACA });
   }
 
   try {
@@ -226,6 +241,7 @@ app.post("/api/auth/login", async (req, res) => {
           codigoIgreja: igreja.codigo,
         },
         access_token: authData.session.access_token,
+        refresh_token: authData.session.refresh_token,
       });
     } else {
       const { data: membro } = await supabase
@@ -247,6 +263,7 @@ app.post("/api/auth/login", async (req, res) => {
           codigoIgreja: membro.igrejas?.codigo || membro.codigo_igreja,
         },
         access_token: authData.session.access_token,
+        refresh_token: authData.session.refresh_token,
       });
     }
   } catch (err) {
@@ -257,16 +274,61 @@ app.post("/api/auth/login", async (req, res) => {
 // -------------------------------------------------------
 // POST /api/auth/recuperar-senha
 // -------------------------------------------------------
+function obterUrlFrontend(req) {
+  // Prioridade: FRONTEND_URL (env) > Origin do navegador > URL pública padrão
+  const envUrl = process.env.FRONTEND_URL && process.env.FRONTEND_URL.trim();
+  if (envUrl) return envUrl.replace(/\/+$/, "");
+
+  const origem = req.headers.origin;
+  if (origem && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(origem)) {
+    return origem.replace(/\/+$/, "");
+  }
+
+  return "https://congregafiel.web.app";
+}
+
 app.post("/api/auth/recuperar-senha", async (req, res) => {
   const { email } = req.body;
   if (!email) return res.status(400).json({ erro: "E-mail é obrigatório" });
 
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: (req.headers.origin || "") + "/autenticacao/login.html",
-    });
+    const baseUrl = obterUrlFrontend(req);
+    const redirectTo = baseUrl + "/autenticacao/redefinir-senha.html";
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
     if (error) return res.status(400).json({ erro: error.message });
     return res.json({ mensagem: "E-mail de recuperação enviado com sucesso" });
+  } catch (err) {
+    return res.status(500).json({ erro: "Erro interno: " + err.message });
+  }
+});
+
+// -------------------------------------------------------
+// POST /api/auth/redefinir-senha
+// Recebe access_token (do link de e-mail) + nova senha
+// -------------------------------------------------------
+app.post("/api/auth/redefinir-senha", async (req, res) => {
+  const { access_token, senha } = req.body;
+  if (!access_token || !senha) {
+    return res.status(400).json({ erro: "access_token e senha são obrigatórios" });
+  }
+  if (!senhaForte(senha)) {
+    return res.status(400).json({ erro: MSG_SENHA_FRACA });
+  }
+
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser(access_token);
+    if (userError || !userData?.user) {
+      return res.status(401).json({ erro: "Link inválido ou expirado. Solicite um novo e-mail de recuperação." });
+    }
+
+    const { error: updateError } = await supabase.auth.admin.updateUserById(
+      userData.user.id,
+      { password: senha }
+    );
+    if (updateError) return res.status(400).json({ erro: updateError.message });
+
+    return res.json({ mensagem: "Senha redefinida com sucesso" });
   } catch (err) {
     return res.status(500).json({ erro: "Erro interno: " + err.message });
   }

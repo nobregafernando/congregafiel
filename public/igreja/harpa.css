@@ -1,0 +1,476 @@
+/* Página da Harpa Cristã — herda variáveis de comunicados.css */
+
+.harpa-content { padding-bottom: 40px; }
+
+.harpa-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 24px;
+    margin-top: 8px;
+}
+
+/* ===== Lista lateral ===== */
+.harpa-aside {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 160px);
+    position: sticky;
+    top: 80px;
+}
+
+/* Botão de toggle — só aparece no mobile */
+.harpa-aside-toggle {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 14px 16px;
+    background: var(--bg-soft);
+    border: none;
+    border-bottom: 1px solid transparent;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    transition: var(--transition);
+}
+
+.harpa-aside-toggle:hover { background: var(--primary-light); }
+
+.harpa-aside-toggle-label { flex: 1; }
+
+.harpa-aside-toggle-arrow {
+    transition: transform 0.25s ease;
+}
+
+.harpa-aside.aberta .harpa-aside-toggle-arrow {
+    transform: rotate(180deg);
+}
+
+.harpa-aside.aberta .harpa-aside-toggle {
+    border-bottom-color: var(--line);
+}
+
+.harpa-aside-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    overflow: hidden;
+}
+
+.harpa-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-soft);
+    color: var(--muted);
+}
+
+.harpa-search input {
+    flex: 1;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 14px;
+    color: var(--text);
+}
+
+.harpa-search input::placeholder { color: var(--muted); }
+
+.harpa-lista {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+.harpa-lista-loading,
+.harpa-lista-vazio {
+    padding: 24px 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.harpa-item {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: var(--transition);
+    color: var(--text);
+}
+
+.harpa-item:hover {
+    background: var(--primary-light);
+}
+
+.harpa-item.ativo {
+    background: var(--primary-light);
+    border-left-color: var(--primary);
+    font-weight: 600;
+}
+
+.harpa-item-numero {
+    font-family: 'Lora', serif;
+    font-weight: 600;
+    color: var(--primary);
+    min-width: 36px;
+    font-size: 13px;
+}
+
+.harpa-item-titulo {
+    font-size: 14px;
+    line-height: 1.35;
+    flex: 1;
+}
+
+/* ===== Leitor ===== */
+.harpa-leitor {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    min-height: 400px;
+    padding: 32px;
+}
+
+.harpa-leitor-vazio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 360px;
+    text-align: center;
+    color: var(--muted);
+}
+
+.harpa-leitor-vazio h3 {
+    font-family: 'Lora', serif;
+    font-weight: 600;
+    color: var(--text-heading);
+    margin-top: 8px;
+}
+
+.harpa-leitor-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 16px;
+    margin-bottom: 24px;
+}
+
+.harpa-leitor-numero {
+    font-family: 'Lora', serif;
+    font-weight: 700;
+    font-size: 28px;
+    color: var(--primary);
+    background: var(--primary-light);
+    border-radius: var(--radius-sm);
+    padding: 4px 14px;
+    min-width: 64px;
+    text-align: center;
+}
+
+.harpa-leitor-header h2 {
+    font-family: 'Lora', serif;
+    font-weight: 600;
+    color: var(--text-heading);
+    flex: 1;
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.harpa-leitor-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.harpa-btn-action {
+    background: var(--bg-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xs);
+    padding: 6px 10px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.harpa-btn-action:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-border);
+    color: var(--primary);
+}
+
+.harpa-leitor-letra {
+    font-family: 'Lora', serif;
+    font-size: 17px;
+    line-height: 1.85;
+    color: var(--text);
+    white-space: pre-line;
+}
+
+/* ===== Refletir para os fiéis (Realtime) ===== */
+.harpa-refletir { margin-bottom: 20px; }
+
+.harpa-btn-refletir {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    box-shadow: 0 2px 8px rgba(196, 131, 122, 0.25);
+}
+
+.harpa-btn-refletir:hover {
+    background: var(--primary-2);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(196, 131, 122, 0.35);
+}
+
+.harpa-btn-refletir:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.harpa-refletindo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: rgba(45, 138, 78, 0.08);
+    border: 1px solid rgba(45, 138, 78, 0.3);
+    border-radius: var(--radius-sm);
+    color: #2D8A4E;
+    font-size: 13px;
+    font-weight: 600;
+    flex-wrap: wrap;
+}
+
+.harpa-refletindo-pulse {
+    width: 10px;
+    height: 10px;
+    background: #2D8A4E;
+    border-radius: 50%;
+    animation: harpa-pulse 1.4s ease-in-out infinite;
+    flex-shrink: 0;
+}
+
+@keyframes harpa-pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.harpa-btn-parar {
+    background: transparent;
+    border: 1px solid currentColor;
+    color: inherit;
+    padding: 4px 10px;
+    border-radius: var(--radius-xs);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.harpa-btn-parar:hover {
+    background: #2D8A4E;
+    color: #fff;
+    border-color: #2D8A4E;
+}
+
+.harpa-verso {
+    margin-bottom: 22px;
+}
+
+.harpa-verso-numero {
+    display: inline-block;
+    font-weight: 700;
+    color: var(--primary);
+    margin-right: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    vertical-align: 1px;
+}
+
+.harpa-coro {
+    margin: 22px 0;
+    padding: 16px 20px;
+    background: var(--primary-light);
+    border-left: 3px solid var(--primary);
+    border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+    font-style: italic;
+}
+
+.harpa-coro-rotulo {
+    display: block;
+    font-style: normal;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--primary-2);
+    margin-bottom: 6px;
+}
+
+/* ===== Responsividade ===== */
+
+/* Tablet: aside mais estreita (continua à esquerda) */
+@media (max-width: 1100px) {
+    .harpa-layout {
+        grid-template-columns: 280px 1fr;
+        gap: 16px;
+    }
+}
+
+/* Mobile: empilha em uma coluna; lista em cima, leitor embaixo */
+@media (max-width: 900px) {
+    .harpa-layout {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+    .harpa-aside  { position: static; max-height: none; }
+    .harpa-leitor { padding: 24px 20px; }
+
+    /* Toggle visível no mobile */
+    .harpa-aside-toggle { display: flex; }
+
+    /* Body colapsa por padrão; expande quando .aberta */
+    .harpa-aside-body {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+    }
+    .harpa-aside.aberta .harpa-aside-body {
+        max-height: 60vh;
+        overflow: hidden;
+    }
+    .harpa-aside.aberta .harpa-lista {
+        overflow-y: auto;
+    }
+    .harpa-leitor-numero {
+        font-size: 22px;
+        padding: 4px 10px;
+        min-width: 52px;
+    }
+    .harpa-leitor-header h2 {
+        font-size: 20px;
+    }
+    .harpa-leitor-letra {
+        font-size: 16px;
+        line-height: 1.75;
+    }
+}
+
+/* Mobile pequeno: ajustes finos */
+@media (max-width: 600px) {
+    .harpa-content {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    .harpa-aside { border-radius: var(--radius-sm); }
+    .harpa-aside.aberta .harpa-aside-body { max-height: 50vh; }
+    .harpa-search {
+        padding: 10px 12px;
+    }
+    .harpa-search input {
+        font-size: 15px; /* evita zoom do iOS */
+    }
+    .harpa-item {
+        padding: 12px 14px; /* área de toque maior */
+    }
+    .harpa-item-numero {
+        min-width: 32px;
+        font-size: 12px;
+    }
+    .harpa-item-titulo {
+        font-size: 14px;
+    }
+    .harpa-leitor {
+        padding: 20px 16px;
+        border-radius: var(--radius-sm);
+    }
+    .harpa-leitor-header {
+        gap: 10px;
+        padding-bottom: 12px;
+        margin-bottom: 18px;
+    }
+    .harpa-leitor-numero {
+        font-size: 18px;
+        padding: 3px 8px;
+        min-width: 44px;
+    }
+    .harpa-leitor-header h2 {
+        font-size: 18px;
+        flex-basis: 100%;
+        order: 2;
+    }
+    .harpa-leitor-numero { order: 1; }
+    .harpa-leitor-actions {
+        order: 3;
+        margin-left: auto;
+    }
+    .harpa-btn-action {
+        padding: 8px 10px;
+        min-width: 38px;
+        min-height: 38px;
+    }
+    .harpa-leitor-letra {
+        font-size: 16px;
+    }
+    .harpa-coro {
+        margin: 16px 0;
+        padding: 12px 14px;
+    }
+    .harpa-verso {
+        margin-bottom: 16px;
+    }
+}
+
+/* Telas muito pequenas (iPhone SE) */
+@media (max-width: 380px) {
+    .harpa-leitor-actions {
+        margin-left: 0;
+        flex-basis: 100%;
+        justify-content: flex-end;
+    }
+}
+
+/* ===== Impressão ===== */
+@media print {
+    .sidebar, .topbar, .harpa-aside, .harpa-leitor-actions { display: none !important; }
+    .main-wrapper { margin: 0 !important; }
+    .harpa-layout { grid-template-columns: 1fr; }
+    .harpa-leitor { box-shadow: none; border: none; padding: 0; }
+}

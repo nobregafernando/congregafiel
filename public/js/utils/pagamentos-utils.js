@@ -9,7 +9,13 @@
 
   function parseMoneyInput(str) {
     if (!str) return 0;
-    const cleaned = str.replace(/[^\d,.-]/g, "").replace(",", ".");
+    // Formato BR: ponto separa milhar e virgula separa decimal.
+    // Remove tudo que nao for digito/separador, tira os pontos de milhar
+    // e converte a virgula decimal em ponto.
+    const cleaned = str
+      .replace(/[^\d,.-]/g, "")
+      .replace(/\./g, "")
+      .replace(",", ".");
     const num = parseFloat(cleaned);
     return isNaN(num) ? 0 : Math.round(num * 100) / 100;
   }

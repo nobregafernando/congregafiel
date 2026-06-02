@@ -11,7 +11,9 @@ describe("ApiServico", () => {
   let ApiServico;
 
   beforeAll(() => {
-    window.history.pushState({}, "", "http://localhost:5500/");
+    // Origin padrao do happy-dom ja e localhost; mantemos same-origin
+    // pois happy-dom 20+ rejeita pushState cross-origin.
+    window.history.pushState({}, "", "/");
     ApiServico = carregarScript("public/js/servicos/api-servico.js", "ApiServico");
   });
 

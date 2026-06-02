@@ -1,11 +1,11 @@
-// Servico de API - comunicacao com o backend (Supabase via Express/FastAPI)
+// Servico de API - comunicacao com o backend (Supabase via FastAPI)
 const ApiServico = (() => {
   "use strict";
 
-  // Em produção usa a API no Vercel; em desenvolvimento usa localhost
+  // Em produção usa a FastAPI no Vercel; em desenvolvimento usa localhost:8000
   const BASE_URL = window.location.hostname === "localhost"
-    ? "http://localhost:3000"
-    : "https://api-express-tau.vercel.app";
+    ? "http://localhost:8000"
+    : "https://api-fastapi.vercel.app";
 
   async function request(metodo, caminho, corpo) {
     const opcoes = {
@@ -23,10 +23,15 @@ const ApiServico = (() => {
     }
 
     const resposta = await fetch(BASE_URL + caminho, opcoes);
+
+    if (resposta.status === 204) {
+      return null; // Sem conteúdo
+    }
+
     const dados = await resposta.json();
 
     if (!resposta.ok) {
-      throw new Error(dados.erro || "Erro na requisição");
+      throw new Error(dados.erro || dados.detail || "Erro na requisição");
     }
 
     return dados;
@@ -47,6 +52,10 @@ const ApiServico = (() => {
 
   function recuperarSenha(email) {
     return request("POST", "/api/auth/recuperar-senha", { email });
+  }
+
+  function redefinirSenha(accessToken, senha) {
+    return request("POST", "/api/auth/redefinir-senha", { access_token: accessToken, senha });
   }
 
   // --- Igrejas publicas (para mapa) ---
@@ -235,12 +244,106 @@ const ApiServico = (() => {
     return put("/api/pedidos-oracao/" + id, corpo);
   }
 
+  // =============================================
+  // HARPA CRISTÃ (HINOS)
+  // =============================================
+  // Lista resumida (somente número + título) para o índice lateral
+  async function obterIndiceHinos() {
+    return get("/api/hinos?limite=640");
+  }
+
+  // Detalhe completo de 1 hino
+  async function obterHino(numero) {
+    const dado = await get("/api/hinos/" + encodeURIComponent(numero));
+    return {
+      id: dado.id,
+      numero: dado.numero,
+      titulo: dado.titulo,
+      coro: dado.coro || "",
+      versos: dado.versos || {},
+    };
+  }
+
+  // Busca por título OU trecho da letra
+  async function buscarHinos(termo, limite) {
+    var params = "?busca=" + encodeURIComponent(termo) + "&limite=" + (limite || 30);
+    return get("/api/hinos" + params);
+  }
+
+  // Hino em destaque (Realtime)
+  async function obterHinoDestaque(igrejaId) {
+    // Pode retornar null (204) se não houver destaque
+    return get("/api/igrejas/" + encodeURIComponent(igrejaId) + "/hino-destaque");
+  }
+
+  async function definirHinoDestaque(igrejaId, numero) {
+    return post("/api/igrejas/" + encodeURIComponent(igrejaId) + "/hino-destaque", { numero: numero });
+  }
+
+  async function removerHinoDestaque(igrejaId) {
+    return del("/api/igrejas/" + encodeURIComponent(igrejaId) + "/hino-destaque");
+  }
+
+  // =============================================
+  // MENSAGEM DO DIA
+  // =============================================
+  async function obterMensagemDiaAtual(igrejaId) {
+    return get("/api/igrejas/" + encodeURIComponent(igrejaId) + "/mensagens-dia/atual");
+  }
+
+  async function obterHistoricoMensagensDia(igrejaId, limite) {
+    var path = "/api/igrejas/" + encodeURIComponent(igrejaId) + "/mensagens-dia";
+    if (limite) path += "?limite=" + limite;
+    return get(path);
+  }
+
+  async function criarMensagemDia(igrejaId, dados) {
+    return post("/api/igrejas/" + encodeURIComponent(igrejaId) + "/mensagens-dia", {
+      texto: dados.texto,
+      foto_url: dados.fotoUrl || null,
+      foto_path: dados.fotoPath || null,
+    });
+  }
+
+  async function removerMensagemDia(mensagemId) {
+    return del("/api/mensagens-dia/" + encodeURIComponent(mensagemId));
+  }
+
+  // =============================================
+  // BÍBLIA SAGRADA
+  // =============================================
+  async function obterLivrosBiblia(testamento) {
+    var path = "/api/biblia/livros";
+    if (testamento) path += "?testamento=" + encodeURIComponent(testamento);
+    return get(path);
+  }
+
+  async function obterLivroBiblia(abreviacao) {
+    return get("/api/biblia/livros/" + encodeURIComponent(abreviacao));
+  }
+
+  async function obterCapituloBiblia(abreviacao, capitulo) {
+    return get("/api/biblia/livros/" + encodeURIComponent(abreviacao) + "/capitulos/" + capitulo);
+  }
+
+  async function buscarBiblia(termo, opcoes) {
+    var ops = opcoes || {};
+    var params = "?termo=" + encodeURIComponent(termo);
+    if (ops.limite) params += "&limite=" + ops.limite;
+    if (ops.testamento) params += "&testamento=" + encodeURIComponent(ops.testamento);
+    return get("/api/biblia/buscar" + params);
+  }
+
+  async function obterVersiculoAleatorio() {
+    return get("/api/biblia/aleatorio");
+  }
+
   return {
     BASE_URL,
     request,
     get, post, put, del,
     // Auth
-    registrarIgreja, registrarMembro, login, recuperarSenha, obterIgrejasPublicas,
+    registrarIgreja, registrarMembro, login, recuperarSenha, redefinirSenha, obterIgrejasPublicas,
     // Membros
     obterMembros, atualizarMembro,
     // Eventos
@@ -251,5 +354,12 @@ const ApiServico = (() => {
     obterComunicados, criarComunicado, removerComunicado,
     // Pedidos de Oracao
     obterPedidosOracao, criarPedidoOracao, atualizarPedidoOracao,
+    // Harpa Cristã
+    obterIndiceHinos, obterHino, buscarHinos,
+    obterHinoDestaque, definirHinoDestaque, removerHinoDestaque,
+    // Mensagem do Dia
+    obterMensagemDiaAtual, obterHistoricoMensagensDia, criarMensagemDia, removerMensagemDia,
+    // Bíblia Sagrada
+    obterLivrosBiblia, obterLivroBiblia, obterCapituloBiblia, buscarBiblia, obterVersiculoAleatorio,
   };
 })();

@@ -75,7 +75,11 @@ const UIServico = (() => {
   }
 
   function obterPartesData(dateStr) {
-    const d = new Date(dateStr);
+    // Datas no formato YYYY-MM-DD sao interpretadas como UTC pelo Date,
+    // o que desloca o dia em fusos negativos (ex.: Brasil). Forcamos a
+    // interpretacao como horario local acrescentando o componente de hora.
+    const normalizado = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? dateStr + "T00:00:00" : dateStr;
+    const d = new Date(normalizado);
     return { dia: d.getDate(), mes: MESES_CURTOS[d.getMonth()] };
   }
 
@@ -159,6 +163,80 @@ const UIServico = (() => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   }
 
+  // Critério de senha forte: mínimo 8 caracteres + maiúscula + minúscula
+  // + número + caractere especial. Usado no cliente e espelhado no servidor.
+  function validarForcaSenha(senha) {
+    const s = senha || "";
+    const requisitos = {
+      minimo: s.length >= 8,
+      maiuscula: /[A-Z]/.test(s),
+      minuscula: /[a-z]/.test(s),
+      numero: /\d/.test(s),
+      especial: /[^A-Za-z0-9]/.test(s)
+    };
+    const atendidos = Object.values(requisitos).filter(Boolean).length;
+    const valido = atendidos === 5;
+    let nivel = "fraca";
+    if (valido) nivel = "forte";
+    else if (atendidos >= 3) nivel = "media";
+    return { valido: valido, nivel: nivel, atendidos: atendidos, requisitos: requisitos };
+  }
+
+  // Mensagem padrão usada quando a senha não atende ao critério forte
+  const MSG_SENHA_FRACA = "A senha deve ter ao menos 8 caracteres, com maiúscula, minúscula, número e caractere especial";
+
+  // Monta um medidor visual de força de senha logo após o input informado.
+  // Requer o CSS compartilhado public/css/senha-forca.css.
+  const ROTULOS_REQ = {
+    minimo: "8+ caracteres",
+    maiuscula: "Letra maiúscula",
+    minuscula: "Letra minúscula",
+    numero: "Número",
+    especial: "Caractere especial"
+  };
+  const ROTULOS_NIVEL = { fraca: "Fraca", media: "Média", forte: "Forte" };
+
+  function montarMedidorSenha(input) {
+    if (!input || input._medidorSenha) return;
+    input._medidorSenha = true;
+
+    const medidor = document.createElement("div");
+    medidor.className = "senha-forca";
+    medidor.setAttribute("aria-live", "polite");
+
+    let reqHtml = "";
+    Object.keys(ROTULOS_REQ).forEach(function (chave) {
+      reqHtml += '<li data-req="' + chave + '">' + ROTULOS_REQ[chave] + "</li>";
+    });
+
+    medidor.innerHTML =
+      '<div class="senha-forca__barra"><span class="senha-forca__preenchido"></span></div>' +
+      '<div class="senha-forca__rotulo">Força: <strong>—</strong></div>' +
+      '<ul class="senha-forca__requisitos">' + reqHtml + "</ul>";
+
+    const grupo = input.closest(".form-group") || input.parentElement;
+    (grupo || input).insertAdjacentElement("afterend", medidor);
+
+    const preenchido = medidor.querySelector(".senha-forca__preenchido");
+    const rotulo = medidor.querySelector(".senha-forca__rotulo strong");
+    const itens = medidor.querySelectorAll(".senha-forca__requisitos li");
+
+    function atualizar() {
+      const r = validarForcaSenha(input.value);
+      medidor.classList.toggle("senha-forca--ativo", input.value.length > 0);
+      medidor.className = medidor.className.replace(/\bsenha-forca--(fraca|media|forte)\b/g, "").trim();
+      if (input.value.length > 0) medidor.classList.add("senha-forca--" + r.nivel);
+      preenchido.style.width = (r.atendidos / 5 * 100) + "%";
+      rotulo.textContent = input.value.length > 0 ? ROTULOS_NIVEL[r.nivel] : "—";
+      itens.forEach(function (li) {
+        li.classList.toggle("senha-forca__req--ok", !!r.requisitos[li.dataset.req]);
+      });
+    }
+
+    input.addEventListener("input", atualizar);
+    atualizar();
+  }
+
   return {
     $: $,
     $$: $$,
@@ -174,6 +252,9 @@ const UIServico = (() => {
     configurarSidebar: configurarSidebar,
     configurarLogout: configurarLogout,
     popularHeader: popularHeader,
-    validarEmail: validarEmail
+    validarEmail: validarEmail,
+    validarForcaSenha: validarForcaSenha,
+    montarMedidorSenha: montarMedidorSenha,
+    MSG_SENHA_FRACA: MSG_SENHA_FRACA
   };
 })();

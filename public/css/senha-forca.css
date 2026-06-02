@@ -1,0 +1,73 @@
+/* =============================================================
+   Medidor de força de senha — componente compartilhado
+   Usado em criar-conta e redefinir-senha. Renderizado por
+   UIServico.montarMedidorSenha().
+   ============================================================= */
+
+.senha-forca {
+  margin: 0.5rem 0 0.25rem;
+  font-family: "DM Sans", system-ui, sans-serif;
+}
+
+.senha-forca__barra {
+  height: 6px;
+  border-radius: 999px;
+  background: #e8ddd0;
+  overflow: hidden;
+}
+
+.senha-forca__preenchido {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: #c47a7a;
+  transition: width 0.25s ease, background 0.25s ease;
+}
+
+.senha-forca--fraca .senha-forca__preenchido { background: #dc2626; }
+.senha-forca--media .senha-forca__preenchido { background: #d99a3a; }
+.senha-forca--forte .senha-forca__preenchido { background: #2e9e6b; }
+
+.senha-forca__rotulo {
+  font-size: 0.78rem;
+  color: #8a7b6d;
+  margin-top: 0.35rem;
+}
+
+.senha-forca--fraca .senha-forca__rotulo strong { color: #dc2626; }
+.senha-forca--media .senha-forca__rotulo strong { color: #d99a3a; }
+.senha-forca--forte .senha-forca__rotulo strong { color: #2e9e6b; }
+
+.senha-forca__requisitos {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15rem 0.75rem;
+}
+
+.senha-forca__requisitos li {
+  position: relative;
+  padding-left: 1.1rem;
+  font-size: 0.74rem;
+  color: #8a7b6d;
+  transition: color 0.2s ease;
+}
+
+.senha-forca__requisitos li::before {
+  content: "○";
+  position: absolute;
+  left: 0;
+  font-size: 0.7rem;
+}
+
+.senha-forca__req--ok {
+  color: #2e9e6b;
+}
+
+.senha-forca__req--ok::before {
+  content: "✓";
+  font-weight: 700;
+}

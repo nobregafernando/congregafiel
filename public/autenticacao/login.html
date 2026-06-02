@@ -20,6 +20,7 @@
       </div>
     </a>
 
+    <div id="loginStep">
     <h1>Entrar na sua conta</h1>
     <p class="subtitle">Acesse o painel da sua igreja ou comunidade</p>
 
@@ -62,6 +63,35 @@
     <p class="auth-footer">
       Ainda não tem conta? <a href="criar-conta.html">Criar conta</a>
     </p>
+    </div><!-- /#loginStep -->
+
+    <!-- PASSO: VERIFICAÇÃO EM DUAS ETAPAS (2FA) -->
+    <div id="mfaStep" style="display:none">
+      <h1>Verificação em duas etapas</h1>
+      <p class="subtitle">Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
+
+      <form id="mfaForm" novalidate>
+        <div class="form-group">
+          <label for="mfaCodigo">Código de verificação</label>
+          <div class="input-wrapper">
+            <span class="icon-left">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <input type="text" id="mfaCodigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required />
+          </div>
+          <p class="error-msg" id="mfaError"></p>
+        </div>
+
+        <button type="submit" class="btn btn--primary" id="btnVerificarMfa">Verificar e entrar</button>
+      </form>
+
+      <div style="text-align:center">
+        <a href="#" id="mfaCancelar" class="back-link">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12,19 5,12 12,5"/></svg>
+          Cancelar
+        </a>
+      </div>
+    </div>
 
     <div style="text-align:center">
       <a href="../index.html" class="back-link">
@@ -73,9 +103,12 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="../js/servicos/sessao-servico.js"></script>
   <script src="../js/servicos/ui-servico.js"></script>
   <script src="../js/servicos/api-servico.js"></script>
+  <script src="../js/servicos/mfa-servico.js"></script>
   <script src="login.js"></script>
+  <script src="../js/acessibilidade.js"></script>
 </body>
 </html>

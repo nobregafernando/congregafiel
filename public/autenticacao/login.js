@@ -38,6 +38,72 @@
     }
   }
 
+  // Monta o objeto de sessão a partir da resposta do backend.
+  function montarSessao(resposta, accessToken) {
+    return {
+      tipo: resposta.usuario.tipo,
+      id: resposta.usuario.id,
+      nome: resposta.usuario.nome,
+      email: resposta.usuario.email,
+      igrejaId: resposta.usuario.igrejaId,
+      nomeIgreja: resposta.usuario.nomeIgreja,
+      codigoIgreja: resposta.usuario.codigoIgreja,
+      accessToken: accessToken || resposta.access_token,
+      refreshToken: resposta.refresh_token || null,
+      logadoEm: new Date().toISOString(),
+    };
+  }
+
+  function concluirLogin(sessao) {
+    SessaoServico.salvar(sessao);
+    UIServico.mostrarToast("Login realizado com sucesso!", "success");
+    setTimeout(() => {
+      window.location.href = sessao.tipo === "igreja"
+        ? "../igreja/painel.html"
+        : "../membros/painel.html";
+    }, 600);
+  }
+
+  // Exibe o passo de verificação 2FA e conecta o formulário do código.
+  function exibirPasso2FA(resposta, factorId) {
+    $("#loginStep").style.display = "none";
+    $("#mfaStep").style.display = "block";
+    const inputCodigo = $("#mfaCodigo");
+    if (inputCodigo) inputCodigo.focus();
+
+    const mfaForm = $("#mfaForm");
+    const btn = $("#btnVerificarMfa");
+
+    mfaForm.onsubmit = async (ev) => {
+      ev.preventDefault();
+      $("#mfaError").textContent = "";
+      $("#mfaError").classList.remove("show");
+      const codigo = (inputCodigo.value || "").trim();
+      if (!/^\d{6}$/.test(codigo)) {
+        showError("mfaError", "Informe o código de 6 dígitos");
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = "Verificando...";
+      try {
+        const sessaoElevada = await MfaServico.verificarDesafio(factorId, codigo);
+        const tokenFinal = sessaoElevada ? sessaoElevada.access_token : resposta.access_token;
+        concluirLogin(montarSessao(resposta, tokenFinal));
+      } catch (err) {
+        showError("mfaError", "Código inválido ou expirado. Tente novamente.");
+        btn.disabled = false;
+        btn.textContent = "Verificar e entrar";
+      }
+    };
+
+    $("#mfaCancelar").onclick = (ev) => {
+      ev.preventDefault();
+      $("#mfaStep").style.display = "none";
+      $("#loginStep").style.display = "block";
+      setLoading(false);
+    };
+  }
+
   $("#loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     clearErrors();
@@ -63,29 +129,24 @@
     try {
       const resposta = await ApiServico.login(email, senha);
 
-      const sessao = {
-        tipo: resposta.usuario.tipo,
-        id: resposta.usuario.id,
-        nome: resposta.usuario.nome,
-        email: resposta.usuario.email,
-        igrejaId: resposta.usuario.igrejaId,
-        nomeIgreja: resposta.usuario.nomeIgreja,
-        codigoIgreja: resposta.usuario.codigoIgreja,
-        accessToken: resposta.access_token,
-        logadoEm: new Date().toISOString(),
-      };
-
-      SessaoServico.salvar(sessao);
-
-      UIServico.mostrarToast("Login realizado com sucesso!", "success");
-
-      setTimeout(() => {
-        if (sessao.tipo === "igreja") {
-          window.location.href = "../igreja/painel.html";
-        } else {
-          window.location.href = "../membros/painel.html";
+      // Tenta o fluxo 2FA: estabelece a sessão Supabase e verifica se há
+      // fator TOTP exigindo desafio. Se o SDK não estiver disponível ou o
+      // MFA estiver desabilitado, segue o login normal sem interrupção.
+      if (MfaServico.disponivel() && resposta.refresh_token) {
+        try {
+          await MfaServico.estabelecerSessao(resposta.access_token, resposta.refresh_token);
+          const desafio = await MfaServico.avaliarDesafio();
+          if (desafio.necessario && desafio.factorId) {
+            exibirPasso2FA(resposta, desafio.factorId);
+            return;
+          }
+        } catch (mfaErr) {
+          // Falha ao avaliar MFA não bloqueia o login por senha.
+          console.warn("[2FA] não foi possível avaliar o desafio:", mfaErr);
         }
-      }, 600);
+      }
+
+      concluirLogin(montarSessao(resposta));
     } catch (err) {
       UIServico.mostrarToast(err.message || "E-mail ou senha incorretos", "error");
       setLoading(false);

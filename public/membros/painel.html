@@ -43,6 +43,14 @@
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z"/></svg>
                 Pedidos de Oração
             </a>
+            <a href="biblia.html" class="sidebar__link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/></svg>
+                Bíblia
+            </a>
+            <a href="harpa.html" class="sidebar__link">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                Harpa Cristã
+            </a>
             <a href="perfil.html" class="sidebar__link">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 Meu Perfil
@@ -72,6 +80,21 @@
             <section class="welcome-section">
                 <h1 id="welcomeTitle">Bem-vindo!</h1>
                 <p class="welcome-sub" id="welcomeSub"></p>
+            </section>
+
+            <!-- Mensagem do dia (atualiza em tempo real) -->
+            <section class="msg-dia-card" id="msgDiaCard" style="display:none;">
+                <div class="msg-dia-header">
+                    <span class="msg-dia-pulse"></span>
+                    <h2>Mensagem do dia</h2>
+                    <span class="msg-dia-data" id="msgDiaData"></span>
+                </div>
+                <div class="msg-dia-body">
+                    <div class="msg-dia-foto-wrap" id="msgDiaFotoWrap" style="display:none;">
+                        <img id="msgDiaFoto" alt="Foto da mensagem">
+                    </div>
+                    <p class="msg-dia-texto" id="msgDiaTexto"></p>
+                </div>
             </section>
 
             <section class="stats-grid">
@@ -170,9 +193,12 @@
         </main>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <script src="../js/servicos/sessao-servico.js"></script>
     <script src="../js/servicos/ui-servico.js"></script>
-  <script src="../js/servicos/api-servico.js"></script>
+    <script src="../js/servicos/api-servico.js"></script>
+    <script src="../js/servicos/realtime-servico.js"></script>
     <script src="painel.js"></script>
+  <script src="../js/acessibilidade.js"></script>
 </body>
 </html>

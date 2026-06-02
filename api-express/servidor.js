@@ -22,6 +22,8 @@ const supabase = require("./supabase");
 const { criarClienteAuth } = require("./supabase");
 const {
   gerarCodigoIgreja,
+  senhaForte,
+  MSG_SENHA_FRACA,
   validarPayloadRegistroIgreja,
   validarPayloadRegistroMembro,
   validarPayloadLogin,
@@ -236,6 +238,7 @@ app.post("/api/auth/login", async (req, res) => {
           codigoIgreja: igreja.codigo,
         },
         access_token: authData.session.access_token,
+        refresh_token: authData.session.refresh_token,
       });
     } else {
       const { data: membro } = await supabase
@@ -259,6 +262,7 @@ app.post("/api/auth/login", async (req, res) => {
           codigoIgreja: membro.igrejas?.codigo || membro.codigo_igreja,
         },
         access_token: authData.session.access_token,
+        refresh_token: authData.session.refresh_token,
       });
     }
   } catch (err) {
@@ -267,6 +271,19 @@ app.post("/api/auth/login", async (req, res) => {
 });
 
 // POST /api/auth/recuperar-senha — Enviar e-mail de recuperação
+function obterUrlFrontend(req) {
+  // Prioridade: FRONTEND_URL (env) > Origin do navegador (se não for localhost) > URL pública padrão
+  const envUrl = process.env.FRONTEND_URL && process.env.FRONTEND_URL.trim();
+  if (envUrl) return envUrl.replace(/\/+$/, "");
+
+  const origem = req.headers.origin;
+  if (origem && !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(origem)) {
+    return origem.replace(/\/+$/, "");
+  }
+
+  return "https://congregafiel.web.app";
+}
+
 app.post("/api/auth/recuperar-senha", async (req, res) => {
   const { email } = req.body;
 
@@ -276,15 +293,45 @@ app.post("/api/auth/recuperar-senha", async (req, res) => {
   }
 
   try {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: req.headers.origin + "/autenticacao/login.html",
-    });
+    const baseUrl = obterUrlFrontend(req);
+    const redirectTo = baseUrl + "/autenticacao/redefinir-senha.html";
+
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
 
     if (error) {
       return res.status(400).json({ erro: error.message });
     }
 
     res.json({ mensagem: "E-mail de recuperação enviado com sucesso" });
+  } catch (err) {
+    res.status(500).json({ erro: "Erro interno: " + err.message });
+  }
+});
+
+// POST /api/auth/redefinir-senha — Confirmar nova senha com access_token do link
+app.post("/api/auth/redefinir-senha", async (req, res) => {
+  const { access_token, senha } = req.body;
+
+  if (!access_token || !senha) {
+    return res.status(400).json({ erro: "access_token e senha são obrigatórios" });
+  }
+  if (!senhaForte(senha)) {
+    return res.status(400).json({ erro: MSG_SENHA_FRACA });
+  }
+
+  try {
+    const { data: userData, error: userError } = await supabase.auth.getUser(access_token);
+    if (userError || !userData?.user) {
+      return res.status(401).json({ erro: "Link inválido ou expirado. Solicite um novo e-mail de recuperação." });
+    }
+
+    const { error: updateError } = await supabase.auth.admin.updateUserById(
+      userData.user.id,
+      { password: senha }
+    );
+    if (updateError) return res.status(400).json({ erro: updateError.message });
+
+    res.json({ mensagem: "Senha redefinida com sucesso" });
   } catch (err) {
     res.status(500).json({ erro: "Erro interno: " + err.message });
   }
@@ -489,6 +536,7 @@ app.get("/", (_req, res) => {
       contribuicoes:  "/api/contribuicoes/* (protegido)",
       comunicados:    "/api/comunicados/*   (protegido)",
       pedidos_oracao: "/api/pedidos-oracao/* (protegido)",
+      harpa:          "/api/hinos/*     (público — Harpa Cristã)",
     },
   });
 });
@@ -538,6 +586,12 @@ app.put("/api/pedidos-oracao/:id", async (req, res) => {
 
 // Igrejas públicas (mapa) — proxy para FASTAPI (sem JWT)
 app.get("/api/igrejas/publicas", circuitBreakerMiddleware, criarProxy({ target: FASTAPI_URL }));
+
+// Harpa Cristã — conteúdo público compartilhado, sem JWT
+app.use("/api/hinos", circuitBreakerMiddleware, criarProxy({ target: FASTAPI_URL }));
+
+// Bíblia Sagrada — conteúdo público compartilhado, sem JWT
+app.use("/api/biblia", circuitBreakerMiddleware, criarProxy({ target: FASTAPI_URL }));
 
 // ---------- Rotas Protegidas (com JWT) ----------
 

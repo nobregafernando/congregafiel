@@ -27,6 +27,62 @@
     /* ===== Carregar dados ===== */
     var igrejaId = sessao.igrejaId;
 
+    /* ===== Mensagem do dia (Realtime) ===== */
+    var msgDiaCard = $("#msgDiaCard");
+    var msgDiaTexto = $("#msgDiaTexto");
+    var msgDiaFoto = $("#msgDiaFoto");
+    var msgDiaFotoWrap = $("#msgDiaFotoWrap");
+    var msgDiaData = $("#msgDiaData");
+
+    function formatarDataMsg(iso) {
+        if (!iso) return "";
+        var d = new Date(iso);
+        return d.toLocaleDateString("pt-BR", {
+            day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit"
+        });
+    }
+
+    function renderMsgDia(msg) {
+        if (!msg || !msg.texto) {
+            msgDiaCard.style.display = "none";
+            return;
+        }
+        msgDiaTexto.textContent = msg.texto;
+        msgDiaData.textContent = formatarDataMsg(msg.criado_em);
+        if (msg.foto_url) {
+            msgDiaFoto.src = msg.foto_url;
+            msgDiaFotoWrap.style.display = "";
+        } else {
+            msgDiaFotoWrap.style.display = "none";
+        }
+        msgDiaCard.style.display = "";
+    }
+
+    async function carregarMsgDia() {
+        try {
+            var msg = await ApiServico.obterMensagemDiaAtual(igrejaId);
+            renderMsgDia(msg);
+        } catch (err) {
+            console.error("Erro ao carregar mensagem do dia:", err);
+        }
+    }
+
+    // Subscrição realtime: pastor publica → fiel atualiza sem reload
+    if (typeof RealtimeServico !== "undefined") {
+        RealtimeServico.subscreverMensagemDia(igrejaId, async function (evento) {
+            if (evento.tipo === "DELETE") {
+                renderMsgDia(null);
+            } else if (evento.registro && evento.registro.ativa) {
+                renderMsgDia(evento.registro);
+            } else if (evento.tipo === "UPDATE") {
+                // Se desativaram a atual, recarrega para ver se há outra ativa
+                await carregarMsgDia();
+            }
+        });
+    }
+
+    carregarMsgDia();
+
     /* ===== Carrossel / Linha do Tempo ===== */
     var TIPO_LABELS = {
         culto: "Culto", estudo: "Estudo", conferencia: "Conferencia",

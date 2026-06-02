@@ -61,6 +61,18 @@
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
         <span>Pedidos de Ora&ccedil;&atilde;o</span>
       </a>
+      <a href="biblia.html" class="sidebar__link" data-page="biblia">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/></svg>
+        <span>B&iacute;blia</span>
+      </a>
+      <a href="harpa.html" class="sidebar__link" data-page="harpa">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Harpa Crist&atilde;</span>
+      </a>
+      <a href="mensagem-dia.html" class="sidebar__link" data-page="mensagem-dia">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Mensagem do Dia</span>
+      </a>
 
       <div class="sidebar__divider"></div>
 
@@ -211,6 +223,30 @@
         </div>
       </section>
 
+      <!-- Autenticação em duas etapas (2FA) -->
+      <section class="card-section" id="mfaSection">
+        <div class="card-section__header">
+          <h2>Autenticação em duas etapas (2FA)</h2>
+        </div>
+        <div class="card-section__body">
+          <p id="mfaStatus" style="color:#5a4a3f;margin-bottom:0.85rem">Carregando…</p>
+          <div id="mfaAcoes" style="display:flex;gap:0.6rem;flex-wrap:wrap">
+            <button type="button" id="btnAtivar2FA" class="btn-copiar" style="display:none">Ativar 2FA</button>
+            <button type="button" id="btnDesativar2FA" class="btn-copiar" style="display:none">Desativar 2FA</button>
+          </div>
+          <div id="mfaCadastro" style="display:none;margin-top:1rem;max-width:320px">
+            <p style="font-size:0.88rem;color:#7a6f66;margin-bottom:0.75rem">Escaneie o QR Code no seu aplicativo autenticador (Google Authenticator, Authy, etc.) e digite o código gerado.</p>
+            <div id="mfaQrCode" style="width:180px;height:180px;display:grid;place-items:center;background:#fff;border:1px solid #e8ddd0;border-radius:10px;padding:8px;margin-bottom:0.6rem"></div>
+            <p style="font-size:0.82rem;color:#7a6f66;margin-bottom:0.85rem">Não consegue escanear? Use: <code id="mfaSegredo" style="background:#f5ede3;padding:2px 7px;border-radius:6px"></code></p>
+            <input type="text" id="mfaCodigoConfirm" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code" style="padding:0.6rem;border:1px solid #e0d8d0;border-radius:8px;width:140px;margin-bottom:0.6rem" />
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap">
+              <button type="button" id="btnConfirmar2FA" class="btn-copiar">Confirmar e ativar</button>
+              <button type="button" id="btnCancelar2FA" class="btn-baixar-qr">Cancelar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- PEDIDOS DE ORAÇÃO PENDENTES -->
       <section class="card-section pedidos-pendentes-section" id="pedidosPendentesSection" style="display:none">
         <div class="card-section__header">
@@ -258,9 +294,12 @@
   <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="../js/servicos/sessao-servico.js"></script>
   <script src="../js/servicos/ui-servico.js"></script>
   <script src="../js/servicos/api-servico.js"></script>
+  <script src="../js/servicos/mfa-servico.js"></script>
   <script src="painel.js"></script>
+  <script src="../js/acessibilidade.js"></script>
 </body>
 </html>

@@ -81,8 +81,8 @@
             return;
         }
 
-        if (senhaNova.length < 6) {
-            UIServico.mostrarToast("A nova senha deve ter pelo menos 6 caracteres.", "error");
+        if (!UIServico.validarForcaSenha(senhaNova).valido) {
+            UIServico.mostrarToast(UIServico.MSG_SENHA_FRACA, "error");
             return;
         }
 
@@ -94,6 +94,11 @@
         UIServico.mostrarToast("Alteração de senha: funcionalidade em desenvolvimento.", "info");
         $("#formSenha").reset();
     });
+
+    /* ===== Autenticação em duas etapas (2FA) ===== */
+    if (typeof MfaServico !== "undefined") {
+        MfaServico.montarGestao2FA(sessao);
+    }
 
     /* ===== Toggle Visibilidade da Senha ===== */
     $$(".btn-eye").forEach(function (btn) {

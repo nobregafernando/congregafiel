@@ -3,8 +3,38 @@
 # Definição dos schemas de validação para a API
 # =============================================================
 
-from pydantic import BaseModel, Field
+import re
+from pydantic import BaseModel, Field, field_validator
 from typing import Optional
+from datetime import datetime
+
+
+# -------------------- Validações reutilizáveis --------------------
+MSG_SENHA_FRACA = (
+    "A senha deve ter ao menos 8 caracteres, com maiúscula, "
+    "minúscula, número e caractere especial"
+)
+
+
+def validar_senha_forte(senha: str) -> str:
+    """Critério de senha forte espelhado do frontend (UIServico.validarForcaSenha)."""
+    s = senha or ""
+    forte = (
+        len(s) >= 8
+        and re.search(r"[A-Z]", s)
+        and re.search(r"[a-z]", s)
+        and re.search(r"\d", s)
+        and re.search(r"[^A-Za-z0-9]", s)
+    )
+    if not forte:
+        raise ValueError(MSG_SENHA_FRACA)
+    return s
+
+
+def validar_formato_email(email: str) -> str:
+    if not re.match(r"^[^\s@]+@[^\s@]+\.[^\s@]+$", email or ""):
+        raise ValueError("E-mail inválido")
+    return email.strip().lower()
 
 
 # -------------------- Igreja --------------------
@@ -46,8 +76,8 @@ class MembroAtualizar(BaseModel):
 
 # -------------------- Evento --------------------
 class EventoCriar(BaseModel):
-    titulo: str = Field(..., min_length=2, description="Título do evento")
-    descricao: Optional[str] = Field("", description="Descrição do evento")
+    titulo: str = Field(..., min_length=2, max_length=160, description="Título do evento")
+    descricao: Optional[str] = Field("", max_length=2000, description="Descrição do evento")
     data: str = Field(..., description="Data no formato AAAA-MM-DD")
     horario: Optional[str] = Field("", description="Horário do evento")
     local: Optional[str] = Field("", description="Local do evento")
@@ -78,8 +108,8 @@ class ContribuicaoCriar(BaseModel):
 # -------------------- Comunicado --------------------
 class ComunicadoCriar(BaseModel):
     igreja_id: str = Field(..., description="UUID da igreja")
-    titulo: str = Field(..., min_length=2, description="Título do comunicado")
-    conteudo: str = Field(..., description="Conteúdo do comunicado")
+    titulo: str = Field(..., min_length=2, max_length=160, description="Título do comunicado")
+    conteudo: str = Field(..., max_length=5000, description="Conteúdo do comunicado")
     prioridade: Optional[str] = Field("normal", description="Prioridade: normal ou urgente")
 
 
@@ -93,8 +123,8 @@ class ComunicadoAtualizar(BaseModel):
 class PedidoOracaoCriar(BaseModel):
     igreja_id: str = Field(..., description="UUID da igreja")
     membro_id: str = Field(..., description="UUID do membro")
-    membro_nome: Optional[str] = Field("", description="Nome do membro")
-    pedido: str = Field(..., description="Texto do pedido de oração")
+    membro_nome: Optional[str] = Field("", max_length=120, description="Nome do membro")
+    pedido: str = Field(..., min_length=1, max_length=2000, description="Texto do pedido de oração")
 
 
 class PedidoOracaoAtualizar(BaseModel):
@@ -106,27 +136,68 @@ class PedidoOracaoAtualizar(BaseModel):
 
 # -------------------- Autenticação --------------------
 class RegistrarIgrejaReq(BaseModel):
-    nome_pastor: str = Field(..., min_length=2, description="Nome do pastor responsável")
-    nome_igreja: str = Field(..., min_length=2, description="Nome da igreja")
-    email: str = Field(..., description="E-mail para login")
-    senha: str = Field(..., min_length=6, description="Senha de acesso")
-    endereco: Optional[str] = Field("", description="Endereço da igreja")
+    nome_pastor: str = Field(..., min_length=2, max_length=120, description="Nome do pastor responsável")
+    nome_igreja: str = Field(..., min_length=2, max_length=120, description="Nome da igreja")
+    email: str = Field(..., max_length=160, description="E-mail para login")
+    senha: str = Field(..., min_length=8, description="Senha de acesso (forte)")
+    endereco: Optional[str] = Field("", max_length=300, description="Endereço da igreja")
     latitude: Optional[float] = Field(None, description="Latitude")
     longitude: Optional[float] = Field(None, description="Longitude")
 
+    _v_email = field_validator("email")(validar_formato_email)
+    _v_senha = field_validator("senha")(validar_senha_forte)
+
 
 class RegistrarMembroReq(BaseModel):
-    nome_completo: str = Field(..., min_length=2, description="Nome completo do membro")
-    email: str = Field(..., description="E-mail para login")
-    telefone: Optional[str] = Field("", description="Telefone de contato")
-    codigo_igreja: str = Field(..., description="Código da igreja para vincular")
-    senha: str = Field(..., min_length=6, description="Senha de acesso")
+    nome_completo: str = Field(..., min_length=2, max_length=120, description="Nome completo do membro")
+    email: str = Field(..., max_length=160, description="E-mail para login")
+    telefone: Optional[str] = Field("", max_length=20, description="Telefone de contato")
+    codigo_igreja: str = Field(..., max_length=12, description="Código da igreja para vincular")
+    senha: str = Field(..., min_length=8, description="Senha de acesso (forte)")
+
+    _v_email = field_validator("email")(validar_formato_email)
+    _v_senha = field_validator("senha")(validar_senha_forte)
 
 
 class LoginReq(BaseModel):
-    email: str = Field(..., description="E-mail cadastrado")
+    email: str = Field(..., max_length=160, description="E-mail cadastrado")
     senha: str = Field(..., description="Senha de acesso")
 
 
 class RecuperarSenhaReq(BaseModel):
-    email: str = Field(..., description="E-mail cadastrado para recuperação")
+    email: str = Field(..., max_length=160, description="E-mail cadastrado para recuperação")
+
+    _v_email = field_validator("email")(validar_formato_email)
+
+
+class RedefinirSenhaReq(BaseModel):
+    access_token: str = Field(..., description="Token de recuperação recebido por e-mail")
+    senha: str = Field(..., min_length=8, description="Nova senha (forte)")
+
+    _v_senha = field_validator("senha")(validar_senha_forte)
+
+
+# -------------------- Hino (Harpa Cristã) --------------------
+class HinoResposta(BaseModel):
+    id: str
+    numero: int
+    titulo: str
+    coro: str
+    versos: dict
+    letra_completa: Optional[str] = None
+
+
+class HinoResumo(BaseModel):
+    numero: int
+    titulo: str
+
+
+class HinoDestaqueDefinir(BaseModel):
+    numero: int = Field(..., ge=1, le=640, description="Número do hino a refletir")
+
+
+# -------------------- Mensagem do Dia --------------------
+class MensagemDiaCriar(BaseModel):
+    texto: str = Field(..., min_length=1, max_length=2000, description="Texto da mensagem")
+    foto_url: Optional[str] = Field(None, description="URL pública da foto (já carregada no Storage)")
+    foto_path: Optional[str] = Field(None, description="Path interno no bucket para futura exclusão")

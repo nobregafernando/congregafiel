@@ -9,6 +9,11 @@
   const sessao = SessaoServico.exigirAutenticacao("igreja");
   if (!sessao) return;
 
+  // ---------- 2FA (autenticação em duas etapas) ----------
+  if (typeof MfaServico !== "undefined") {
+    MfaServico.montarGestao2FA(sessao);
+  }
+
   // ---------- POPULATE USER INFO ----------
   function populateUserInfo() {
     UIServico.popularHeader(sessao);

@@ -9,7 +9,8 @@ describe("SessaoServico", () => {
 
   beforeEach(() => {
     localStorage.clear();
-    window.history.pushState({}, "", "https://app.local/inicio.html");
+    // URL same-origin: happy-dom 20+ rejeita pushState cross-origin.
+    window.history.pushState({}, "", "/inicio.html");
   });
 
   it("salva e obtém sessão no localStorage", () => {

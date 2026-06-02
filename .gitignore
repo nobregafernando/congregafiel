@@ -1,6 +1,6 @@
 # Dependencies
 node_modules/
-package-lock.json
+# package-lock.json versionado: necessario para `npm ci` na CI
 
 # Environment variables
 .env
@@ -15,6 +15,9 @@ package-lock.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Arquivos temporarios do Office
+~$*
 
 # Python
 __pycache__/

@@ -4,10 +4,11 @@
 # Documentação automática em /docs (Swagger) e /redoc
 # =============================================================
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional
 from datetime import datetime
+import os
 import random
 import re
 
@@ -19,7 +20,9 @@ from modelos import (
     ComunicadoCriar, ComunicadoAtualizar,
     PedidoOracaoCriar, PedidoOracaoAtualizar,
     RegistrarIgrejaReq, RegistrarMembroReq,
-    LoginReq, RecuperarSenhaReq,
+    LoginReq, RecuperarSenhaReq, RedefinirSenhaReq,
+    HinoDestaqueDefinir,
+    MensagemDiaCriar,
 )
 from supabase_client import supabase, criar_cliente_auth
 
@@ -245,6 +248,7 @@ def login(dados: LoginReq):
         return {
             "usuario": usuario,
             "access_token": sessao.access_token,
+            "refresh_token": sessao.refresh_token,
         }
 
     except HTTPException:
@@ -256,14 +260,56 @@ def login(dados: LoginReq):
         raise HTTPException(status_code=500, detail=f"Erro ao fazer login: {msg}")
 
 
+def _obter_url_frontend(request: Request) -> str:
+    """Resolve a URL base do frontend para o redirectTo do e-mail."""
+    env_url = (os.getenv("FRONTEND_URL") or "").strip()
+    if env_url:
+        return env_url.rstrip("/")
+
+    origem = request.headers.get("origin") or ""
+    if origem and not re.match(r"^https?://(localhost|127\.0\.0\.1)", origem, re.IGNORECASE):
+        return origem.rstrip("/")
+
+    return "https://congregafiel.web.app"
+
+
 @app.post("/api/auth/recuperar-senha", tags=["Autenticação"], summary="Recuperar senha")
-def recuperar_senha(dados: RecuperarSenhaReq):
+def recuperar_senha(dados: RecuperarSenhaReq, request: Request):
     """Envia e-mail de recuperação de senha para o usuário."""
     try:
-        supabase.auth.reset_password_for_email(dados.email)
+        base_url = _obter_url_frontend(request)
+        redirect_to = f"{base_url}/autenticacao/redefinir-senha.html"
+        supabase.auth.reset_password_for_email(
+            dados.email, {"redirect_to": redirect_to}
+        )
         return {"mensagem": "E-mail de recuperação enviado com sucesso"}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Erro ao enviar e-mail de recuperação: {str(e)}")
+
+
+@app.post("/api/auth/redefinir-senha", tags=["Autenticação"], summary="Redefinir senha com token")
+def redefinir_senha(dados: RedefinirSenhaReq):
+    """Confirma a nova senha usando o access_token recebido por e-mail."""
+    try:
+        usuario_resp = supabase.auth.get_user(dados.access_token)
+        if not usuario_resp or not getattr(usuario_resp, "user", None):
+            raise HTTPException(
+                status_code=401,
+                detail="Link inválido ou expirado. Solicite um novo e-mail de recuperação.",
+            )
+        usuario_id = usuario_resp.user.id
+        supabase.auth.admin.update_user_by_id(usuario_id, {"password": dados.senha})
+        return {"mensagem": "Senha redefinida com sucesso"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        msg = str(e)
+        if "expired" in msg.lower() or "invalid" in msg.lower():
+            raise HTTPException(
+                status_code=401,
+                detail="Link inválido ou expirado. Solicite um novo e-mail de recuperação.",
+            )
+        raise HTTPException(status_code=500, detail=f"Erro ao redefinir senha: {msg}")
 
 
 # =============================================
@@ -685,6 +731,382 @@ def remover_pedido_oracao(pedido_id: str):
 
 
 # =============================================
+# ROTAS — BÍBLIA SAGRADA (ACF)
+# =============================================
+
+@app.get("/api/biblia/livros", tags=["Bíblia"], summary="Listar todos os livros da Bíblia")
+def listar_livros_biblia(testamento: Optional[str] = Query(None, description="Filtrar: 'antigo' ou 'novo'")):
+    """Retorna os 66 livros ordenados (39 AT + 27 NT)."""
+    query = supabase.table("biblia_livros").select(
+        "id, abreviacao, nome, testamento, ordem, total_capitulos"
+    ).order("ordem")
+    if testamento in ("antigo", "novo"):
+        query = query.eq("testamento", testamento)
+    return query.execute().data
+
+
+@app.get(
+    "/api/biblia/livros/{abreviacao}",
+    tags=["Bíblia"],
+    summary="Detalhes de um livro (com lista de capítulos)",
+)
+def obter_livro_biblia(abreviacao: str):
+    """Retorna metadados do livro pelo seu código curto (ex: 'gn', 'sl', 'ap')."""
+    resposta = supabase.table("biblia_livros").select("*").eq(
+        "abreviacao", abreviacao.lower()
+    ).execute()
+    if not resposta.data:
+        raise HTTPException(status_code=404, detail="Livro não encontrado")
+    livro = resposta.data[0]
+    livro["capitulos"] = list(range(1, livro["total_capitulos"] + 1))
+    return livro
+
+
+@app.get(
+    "/api/biblia/livros/{abreviacao}/capitulos/{capitulo}",
+    tags=["Bíblia"],
+    summary="Texto de um capítulo (todos os versículos)",
+)
+def obter_capitulo_biblia(abreviacao: str, capitulo: int):
+    """Retorna o capítulo inteiro com todos seus versículos numerados."""
+    if capitulo < 1:
+        raise HTTPException(status_code=400, detail="Capítulo inválido")
+
+    livro_resp = supabase.table("biblia_livros").select("*").eq(
+        "abreviacao", abreviacao.lower()
+    ).execute()
+    if not livro_resp.data:
+        raise HTTPException(status_code=404, detail="Livro não encontrado")
+    livro = livro_resp.data[0]
+
+    if capitulo > livro["total_capitulos"]:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Capítulo {capitulo} não existe em {livro['nome']} (total: {livro['total_capitulos']})",
+        )
+
+    versiculos = (
+        supabase.table("biblia_versiculos")
+        .select("versiculo, texto")
+        .eq("livro_id", livro["id"])
+        .eq("capitulo", capitulo)
+        .order("versiculo")
+        .execute()
+        .data
+    )
+
+    return {
+        "livro": {
+            "id": livro["id"],
+            "abreviacao": livro["abreviacao"],
+            "nome": livro["nome"],
+            "testamento": livro["testamento"],
+            "ordem": livro["ordem"],
+            "total_capitulos": livro["total_capitulos"],
+        },
+        "capitulo": capitulo,
+        "tem_anterior": capitulo > 1,
+        "tem_proximo": capitulo < livro["total_capitulos"],
+        "total_versiculos": len(versiculos),
+        "versiculos": versiculos,
+    }
+
+
+@app.get("/api/biblia/buscar", tags=["Bíblia"], summary="Pesquisar versículos por palavra ou trecho")
+def buscar_biblia(
+    termo: str = Query(..., min_length=2, description="Palavra ou trecho (ex: 'amor', 'no princípio')"),
+    limite: int = Query(50, ge=1, le=200, description="Quantidade máxima de resultados"),
+    testamento: Optional[str] = Query(None, description="Filtrar: 'antigo' ou 'novo'"),
+):
+    """Busca textual nos versículos. Retorna até `limite` resultados com referência."""
+    termo_limpo = termo.strip()
+
+    livros_query = supabase.table("biblia_livros").select(
+        "id, abreviacao, nome, testamento, ordem"
+    )
+    if testamento in ("antigo", "novo"):
+        livros_query = livros_query.eq("testamento", testamento)
+    livros = {l["id"]: l for l in livros_query.execute().data}
+
+    if not livros:
+        return []
+
+    versiculos = (
+        supabase.table("biblia_versiculos")
+        .select("livro_id, capitulo, versiculo, texto")
+        .ilike("texto", f"%{termo_limpo}%")
+        .in_("livro_id", list(livros.keys()))
+        .limit(limite)
+        .execute()
+        .data
+    )
+
+    resultados = []
+    for v in versiculos:
+        livro = livros.get(v["livro_id"])
+        if not livro:
+            continue
+        resultados.append({
+            "livro_abreviacao": livro["abreviacao"],
+            "livro_nome": livro["nome"],
+            "testamento": livro["testamento"],
+            "ordem_livro": livro["ordem"],
+            "capitulo": v["capitulo"],
+            "versiculo": v["versiculo"],
+            "texto": v["texto"],
+            "referencia": f"{livro['nome']} {v['capitulo']}:{v['versiculo']}",
+        })
+
+    resultados.sort(key=lambda r: (r["ordem_livro"], r["capitulo"], r["versiculo"]))
+    return resultados
+
+
+@app.get("/api/biblia/aleatorio", tags=["Bíblia"], summary="Versículo aleatório (versículo do dia)")
+def versiculo_aleatorio_biblia():
+    """Retorna 1 versículo aleatório com referência (útil para 'versículo do dia')."""
+    # Em vez de ORDER BY RANDOM() (caro em 31k linhas), pegamos um ID inteiro aleatório
+    # e usamos como offset numa janela conhecida.
+    import random as _random
+
+    livros = supabase.table("biblia_livros").select("id, abreviacao, nome").execute().data
+    if not livros:
+        raise HTTPException(status_code=404, detail="Bíblia não importada")
+    livro = _random.choice(livros)
+
+    contagem = (
+        supabase.table("biblia_versiculos")
+        .select("id", count="exact")
+        .eq("livro_id", livro["id"])
+        .limit(1)
+        .execute()
+    )
+    total = contagem.count or 0
+    if total == 0:
+        raise HTTPException(status_code=404, detail="Sem versículos no livro sorteado")
+
+    offset = _random.randint(0, total - 1)
+    resposta = (
+        supabase.table("biblia_versiculos")
+        .select("capitulo, versiculo, texto")
+        .eq("livro_id", livro["id"])
+        .order("capitulo")
+        .order("versiculo")
+        .range(offset, offset)
+        .execute()
+    )
+    if not resposta.data:
+        raise HTTPException(status_code=500, detail="Falha ao sortear versículo")
+
+    v = resposta.data[0]
+    return {
+        "livro_abreviacao": livro["abreviacao"],
+        "livro_nome": livro["nome"],
+        "capitulo": v["capitulo"],
+        "versiculo": v["versiculo"],
+        "texto": v["texto"],
+        "referencia": f"{livro['nome']} {v['capitulo']}:{v['versiculo']}",
+    }
+
+
+# =============================================
+# ROTAS — HARPA CRISTÃ (HINOS)
+# =============================================
+
+@app.get("/api/hinos", tags=["Harpa Cristã"], summary="Listar hinos da Harpa Cristã")
+def listar_hinos(
+    busca: Optional[str] = Query(None, description="Buscar por título ou trecho da letra"),
+    limite: int = Query(50, ge=1, le=640, description="Quantidade máxima de resultados"),
+    offset: int = Query(0, ge=0, description="Pular N resultados (paginação)"),
+):
+    """Lista hinos da Harpa Cristã. Sem `busca` retorna apenas número e título (resumo)."""
+    if busca:
+        termo = busca.strip()
+        # Busca em título OU em letra completa (case-insensitive)
+        query = (
+            supabase.table("hinos")
+            .select("id, numero, titulo, coro, versos, letra_completa")
+            .or_(f"titulo.ilike.%{termo}%,letra_completa.ilike.%{termo}%")
+            .order("numero")
+            .range(offset, offset + limite - 1)
+        )
+        resposta = query.execute()
+        return resposta.data
+
+    # Listagem normal — somente número + título (lista lateral leve)
+    resposta = (
+        supabase.table("hinos")
+        .select("numero, titulo")
+        .order("numero")
+        .range(offset, offset + limite - 1)
+        .execute()
+    )
+    return resposta.data
+
+
+@app.get("/api/hinos/{numero}", tags=["Harpa Cristã"], summary="Buscar hino por número")
+def buscar_hino(numero: int):
+    """Retorna o hino completo pelo seu número (1 a 640)."""
+    if numero < 1 or numero > 640:
+        raise HTTPException(status_code=400, detail="Número do hino deve estar entre 1 e 640")
+
+    resposta = supabase.table("hinos").select("*").eq("numero", numero).execute()
+    if not resposta.data:
+        raise HTTPException(status_code=404, detail="Hino não encontrado")
+    return resposta.data[0]
+
+
+# =============================================
+# ROTAS — HINO EM DESTAQUE (REALTIME)
+# =============================================
+
+@app.get(
+    "/api/igrejas/{igreja_id}/hino-destaque",
+    tags=["Harpa Cristã"],
+    summary="Hino atualmente em destaque na igreja",
+)
+def obter_hino_destaque(igreja_id: str):
+    """Retorna o hino que o pastor está refletindo agora, ou 204 se nenhum."""
+    resposta = (
+        supabase.table("hino_em_destaque")
+        .select("*")
+        .eq("igreja_id", igreja_id)
+        .execute()
+    )
+    if not resposta.data:
+        from fastapi import Response
+        return Response(status_code=204)
+    return resposta.data[0]
+
+
+@app.post(
+    "/api/igrejas/{igreja_id}/hino-destaque",
+    tags=["Harpa Cristã"],
+    summary="Pastor define o hino em destaque (refletir para os fiéis)",
+)
+def definir_hino_destaque(igreja_id: str, dados: HinoDestaqueDefinir):
+    """Upsert do hino em destaque para a igreja. Aciona evento Realtime."""
+    # Busca dados do hino para guardar o título
+    hino_resp = supabase.table("hinos").select("numero, titulo").eq("numero", dados.numero).execute()
+    if not hino_resp.data:
+        raise HTTPException(status_code=404, detail="Hino não encontrado")
+    hino = hino_resp.data[0]
+
+    payload = {
+        "igreja_id": igreja_id,
+        "numero_hino": hino["numero"],
+        "titulo_hino": hino["titulo"],
+    }
+    resposta = supabase.table("hino_em_destaque").upsert(payload, on_conflict="igreja_id").execute()
+    if not resposta.data:
+        raise HTTPException(status_code=500, detail="Falha ao registrar hino em destaque")
+    return resposta.data[0]
+
+
+@app.delete(
+    "/api/igrejas/{igreja_id}/hino-destaque",
+    tags=["Harpa Cristã"],
+    summary="Pastor encerra a reflexão do hino",
+)
+def remover_hino_destaque(igreja_id: str):
+    """Remove o hino em destaque (encerra a reflexão para os fiéis)."""
+    resposta = supabase.table("hino_em_destaque").delete().eq("igreja_id", igreja_id).execute()
+    return {"mensagem": "Reflexão encerrada", "removidos": len(resposta.data or [])}
+
+
+# =============================================
+# ROTAS — MENSAGEM DO DIA
+# =============================================
+
+@app.get(
+    "/api/igrejas/{igreja_id}/mensagens-dia/atual",
+    tags=["Mensagem do Dia"],
+    summary="Mensagem ativa atual da igreja (para o fiel)",
+)
+def obter_mensagem_atual(igreja_id: str):
+    """Retorna a única mensagem ativa da igreja, ou 204 se não houver."""
+    resposta = (
+        supabase.table("mensagens_dia")
+        .select("*")
+        .eq("igreja_id", igreja_id)
+        .eq("ativa", True)
+        .order("criado_em", desc=True)
+        .limit(1)
+        .execute()
+    )
+    if not resposta.data:
+        from fastapi import Response
+        return Response(status_code=204)
+    return resposta.data[0]
+
+
+@app.get(
+    "/api/igrejas/{igreja_id}/mensagens-dia",
+    tags=["Mensagem do Dia"],
+    summary="Histórico de mensagens (para o pastor)",
+)
+def listar_mensagens(igreja_id: str, limite: int = Query(50, ge=1, le=200)):
+    """Retorna todas as mensagens da igreja em ordem decrescente."""
+    resposta = (
+        supabase.table("mensagens_dia")
+        .select("*")
+        .eq("igreja_id", igreja_id)
+        .order("criado_em", desc=True)
+        .limit(limite)
+        .execute()
+    )
+    return resposta.data
+
+
+@app.post(
+    "/api/igrejas/{igreja_id}/mensagens-dia",
+    status_code=201,
+    tags=["Mensagem do Dia"],
+    summary="Pastor publica nova mensagem",
+)
+def criar_mensagem(igreja_id: str, dados: MensagemDiaCriar):
+    """Cria uma nova mensagem ativa. As mensagens anteriores são automaticamente
+    desativadas via trigger no banco. Aciona evento Realtime."""
+    payload = {
+        "igreja_id": igreja_id,
+        "texto": dados.texto.strip(),
+        "foto_url": dados.foto_url,
+        "foto_path": dados.foto_path,
+        "ativa": True,
+        "criado_por": igreja_id,
+    }
+    resposta = supabase.table("mensagens_dia").insert(payload).execute()
+    if not resposta.data:
+        raise HTTPException(status_code=500, detail="Falha ao criar mensagem")
+    return resposta.data[0]
+
+
+@app.delete(
+    "/api/mensagens-dia/{mensagem_id}",
+    tags=["Mensagem do Dia"],
+    summary="Pastor exclui uma mensagem (e a foto do storage)",
+)
+def remover_mensagem(mensagem_id: str):
+    """Remove a mensagem e, se houver, também a foto do bucket."""
+    # 1. Buscar a mensagem para obter o foto_path
+    busca = supabase.table("mensagens_dia").select("*").eq("id", mensagem_id).execute()
+    if not busca.data:
+        raise HTTPException(status_code=404, detail="Mensagem não encontrada")
+    msg = busca.data[0]
+
+    # 2. Apagar foto do storage se existir
+    if msg.get("foto_path"):
+        try:
+            supabase.storage.from_("mensagens-dia").remove([msg["foto_path"]])
+        except Exception as exc:
+            # Não falha a operação se a foto já tiver sido removida
+            print(f"[mensagens-dia] aviso ao remover foto: {exc}")
+
+    # 3. Apagar a linha
+    supabase.table("mensagens_dia").delete().eq("id", mensagem_id).execute()
+    return {"mensagem": "Mensagem removida", "id": mensagem_id}
+
+
+# =============================================
 # ROTA RAIZ
 # =============================================
 
@@ -707,5 +1129,6 @@ def raiz():
             "contribuicoes": "/api/contribuicoes",
             "comunicados": "/api/comunicados",
             "pedidos_oracao": "/api/pedidos-oracao",
+            "harpa": "/api/hinos",
         },
     }

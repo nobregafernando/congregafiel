@@ -1,0 +1,192 @@
+<!-- /igreja/mensagem-dia.html -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mensagem do Dia | Congrega Fiel</title>
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Lora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="painel.css" />
+  <link rel="stylesheet" href="mensagem-dia.css" />
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar__header">
+      <a href="../index.html" class="sidebar__brand" aria-label="Congrega Fiel - Voltar ao inicio">
+        <div class="sidebar__logo">CF</div>
+        <div class="sidebar__brand-text">
+          <strong>Congrega Fiel</strong>
+          <span>Painel da Igreja</span>
+        </div>
+      </a>
+      <button class="sidebar__close" id="sidebarClose" type="button" aria-label="Fechar menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <nav class="sidebar__nav" aria-label="Menu do painel">
+      <a href="painel.html" class="sidebar__link" data-page="painel">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>Painel</span>
+      </a>
+      <a href="fieis.html" class="sidebar__link" data-page="fieis">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span>Fi&eacute;is</span>
+      </a>
+      <a href="eventos.html" class="sidebar__link" data-page="eventos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>Eventos</span>
+      </a>
+      <a href="linha-do-tempo.html" class="sidebar__link" data-page="linha-do-tempo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="20" r="2"/><line x1="12" y1="6" x2="12" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/></svg>
+        <span>Linha do Tempo</span>
+      </a>
+      <a href="pagamentos.html" class="sidebar__link" data-page="pagamentos">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="3"/><line x1="1" y1="10" x2="23" y2="10"/><line x1="5" y1="15" x2="9" y2="15"/></svg>
+        <span>Pagamentos</span>
+      </a>
+      <a href="comunicados.html" class="sidebar__link" data-page="comunicados">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Comunicados</span>
+      </a>
+      <a href="pedidos-oracao.html" class="sidebar__link" data-page="pedidos-oracao">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Pedidos de Ora&ccedil;&atilde;o</span>
+      </a>
+      <a href="biblia.html" class="sidebar__link" data-page="biblia">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><line x1="9" y1="7" x2="15" y2="7"/></svg>
+        <span>B&iacute;blia</span>
+      </a>
+      <a href="harpa.html" class="sidebar__link" data-page="harpa">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        <span>Harpa Crist&atilde;</span>
+      </a>
+      <a href="mensagem-dia.html" class="sidebar__link sidebar__link--active" data-page="mensagem-dia">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span>Mensagem do Dia</span>
+      </a>
+
+      <div class="sidebar__divider"></div>
+
+      <button class="sidebar__link sidebar__link--logout" id="btnLogout" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Sair</span>
+      </button>
+    </nav>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="main-wrapper" id="mainWrapper">
+
+    <header class="topbar" id="topbar">
+      <div class="topbar__left">
+        <button class="topbar__hamburger" id="sidebarToggle" type="button" aria-label="Abrir menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="topbar__church">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 21V9l-6-4-6 4v12"/><path d="M2 21h20"/><path d="M9 21v-6h6v6"/><path d="M12 1v4"/><path d="M9 3h6"/></svg>
+          <span id="topbarChurchName">Carregando...</span>
+        </div>
+      </div>
+      <div class="topbar__right">
+        <span class="topbar__user-name" id="topbarUserName">Carregando...</span>
+        <div class="topbar__avatar" id="topbarAvatar" aria-label="Avatar do usuario">
+          <span id="topbarAvatarInitial">?</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content msg-content">
+      <div class="page-header">
+        <h1>Mensagem do Dia</h1>
+        <p class="page-subtitle">Publique uma mensagem com texto e foto. Os fi&eacute;is recebem em tempo real no painel.</p>
+      </div>
+
+      <!-- COMPOSITOR -->
+      <section class="msg-card msg-compositor">
+        <header class="msg-card-header">
+          <h2>Nova mensagem</h2>
+          <span class="msg-tag">Em tempo real</span>
+        </header>
+
+        <form id="formMensagem" class="msg-form" novalidate>
+          <label class="msg-label" for="msgTexto">Texto da mensagem</label>
+          <textarea id="msgTexto" class="msg-textarea" rows="4" maxlength="2000"
+                    placeholder="Escreva uma palavra de f&eacute;, vers&iacute;culo ou aviso para hoje..." required></textarea>
+          <div class="msg-contador"><span id="msgContador">0</span>/2000</div>
+
+          <label class="msg-label">Foto (opcional)</label>
+          <div class="msg-upload" id="msgUpload">
+            <input type="file" id="msgFoto" accept="image/jpeg,image/png,image/webp" hidden>
+            <label for="msgFoto" class="msg-upload-area" id="msgUploadArea">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <strong>Clique para escolher uma foto</strong>
+              <span>JPG, PNG ou WebP &middot; m&aacute;ximo 5 MB</span>
+            </label>
+            <div class="msg-preview" id="msgPreview" style="display:none;">
+              <img id="msgPreviewImg" alt="Pr&eacute;-visualiza&ccedil;&atilde;o">
+              <button type="button" class="msg-preview-remove" id="msgRemoverFoto" aria-label="Remover foto">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="msg-form-actions">
+            <button type="submit" class="msg-btn msg-btn--primary" id="btnPublicar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Publicar mensagem</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ATUAL -->
+      <section class="msg-card msg-atual" id="cardAtual" style="display:none;">
+        <header class="msg-card-header">
+          <h2><span class="msg-pulse"></span>Mensagem ativa agora</h2>
+          <span class="msg-data" id="atualData"></span>
+        </header>
+        <div class="msg-conteudo">
+          <div class="msg-foto-wrap" id="atualFotoWrap" style="display:none;">
+            <img id="atualFoto" alt="Foto da mensagem">
+          </div>
+          <p class="msg-texto" id="atualTexto"></p>
+        </div>
+        <footer class="msg-card-footer">
+          <button class="msg-btn msg-btn--danger" id="btnExcluirAtual" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            <span>Excluir mensagem ativa</span>
+          </button>
+        </footer>
+      </section>
+
+      <!-- HISTÓRICO -->
+      <section class="msg-historico">
+        <header class="msg-historico-header">
+          <h2>Hist&oacute;rico</h2>
+          <span class="msg-historico-contador" id="historicoContador">0 mensagens</span>
+        </header>
+        <div class="msg-historico-lista" id="historicoLista">
+          <div class="msg-historico-vazio">Carregando...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="../js/servicos/sessao-servico.js"></script>
+  <script src="../js/servicos/ui-servico.js"></script>
+  <script src="../js/servicos/api-servico.js"></script>
+  <script src="../js/servicos/realtime-servico.js"></script>
+  <script src="mensagem-dia.js"></script>
+  <script src="../js/acessibilidade.js"></script>
+</body>
+</html>

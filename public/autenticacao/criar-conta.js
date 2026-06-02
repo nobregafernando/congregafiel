@@ -71,6 +71,10 @@
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  // Medidores de força de senha (igreja e membro)
+  UIServico.montarMedidorSenha($("#senhaIgreja"));
+  UIServico.montarMedidorSenha($("#senhaMembro"));
+
   // Toggle password
   $$(".toggle-password").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -440,8 +444,8 @@
       valid = false;
     }
 
-    if (!senha || senha.length < 6) {
-      showError("senhaIgrejaError", "A senha deve ter pelo menos 6 caracteres");
+    if (!UIServico.validarForcaSenha(senha).valido) {
+      showError("senhaIgrejaError", UIServico.MSG_SENHA_FRACA);
       valid = false;
     }
 
@@ -507,8 +511,8 @@
       valid = false;
     }
 
-    if (!senha || senha.length < 6) {
-      showError("senhaMembroError", "A senha deve ter pelo menos 6 caracteres");
+    if (!UIServico.validarForcaSenha(senha).valido) {
+      showError("senhaMembroError", UIServico.MSG_SENHA_FRACA);
       valid = false;
     }
 
