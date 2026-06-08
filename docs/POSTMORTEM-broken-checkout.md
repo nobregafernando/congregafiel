@@ -51,4 +51,18 @@ revisou a lógica e confirmou que nenhuma credencial foi exposta no diff.
 
 ## Retrospectiva (5 min)
 
-_(preenchido ao final pelo grupo: o que aprendemos)_
+**O que foi bem 👍**
+- Backlog de crise quebrado rápido em 3 sub-tarefas; papéis (PO/SM/Devs) claros.
+- Pair Programming acelerou a correção e pegou o risco de centavos antes do merge.
+- Gitflow respeitado: nada commitado direto na `main`; tudo isolado em `hotfix/broken-checkout`.
+- Conflito de merge resolvido de forma colaborativa, sem expor credenciais.
+
+**O que melhorar 🔧**
+- Faltava teste cobrindo valores com centavos — teria barrado o `parseInt` no CI.
+- Faltava índice/validação de coluna de ordenação — monitorar queries lentas em produção.
+- Padronizar `config.json` por serviço desde o início evita divergência entre devs.
+
+**Ações 🎯**
+- [ ] Adicionar teste de regressão para `valor` com centavos no `finance-service`.
+- [ ] Criar índice em `contribuicoes(data)` no Supabase.
+- [ ] Adotar revisão obrigatória (CODEOWNERS) antes do merge na `main`.
