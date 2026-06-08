@@ -1,0 +1,26 @@
+================================================================
+ CongregaFiel - LOG DE INCIDENTE (Dia do Caos / broken-checkout)
+ Servico: finance-service (rota de contribuicoes / pagamentos)
+ Ambiente: producao
+ Data/Hora deteccao: sexta-feira, 16h35 (5 min apos o deploy)
+================================================================
+
+[16:35:02] WARN  monitor: taxa de erro da rota POST /api/contribuicoes subiu para 30%
+[16:35:04] ERROR finance-service: valor registrado divergente do enviado
+           body.valor="50.90"  ->  persistido=50   (centavos truncados)
+[16:35:09] WARN  db: tempo medio de resposta GET /api/contribuicoes
+           baseline=180ms  atual=742ms   (~4x mais lento)
+[16:35:10] WARN  db: full scan em "contribuicoes" ordenando por coluna "descricao" (texto, sem indice)
+[16:35:21] ERROR finance-service: 30% das contribuicoes com centavos rejeitadas pela conciliacao
+[16:35:40] ALERT stakeholders: rota de pagamento instavel - exigir hotfix imediato
+
+----------------------------------------------------------------
+ CAUSA RAIZ (preliminar)
+----------------------------------------------------------------
+ 1. POST /api/contribuicoes usa parseInt(valor) -> descarta os centavos.
+ 2. GET /api/contribuicoes ordena por "descricao" (texto longo, sem indice)
+    causando full scan e quadruplicando o tempo do banco.
+
+ Arquivo ofensivo: microservices/services/finance-service/index.js
+ Linhas: ~37 (order) e ~87 (parseInt)
+================================================================
