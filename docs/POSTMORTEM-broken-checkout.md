@@ -12,8 +12,8 @@
 | # | Sub-tarefa | Responsável (papel) | Status |
 |---|------------|---------------------|--------|
 | 1 | **Isolar o erro de pagamento** — identificar a linha ofensiva | Dev (Piloto) | ✅ |
-| 2 | **Otimizar a consulta** que causou o gargalo no banco | Dev (Navegador) | ⏳ |
-| 3 | **Documentar (Postmortem)** o que aconteceu | SM / equipe | ⏳ |
+| 2 | **Otimizar a consulta** que causou o gargalo no banco | Dev (Navegador) | ✅ |
+| 3 | **Documentar (Postmortem)** o que aconteceu | SM / equipe | ✅ |
 
 ---
 
@@ -40,7 +40,12 @@
 
 ## Correção aplicada
 
-_(preenchido no commit de fix)_
+1. `POST /api/contribuicoes` voltou a usar `Number(valor)` → centavos preservados.
+2. `GET /api/contribuicoes` voltou a ordenar por `data` (coluna indexada) → fim do *full scan*,
+   tempo de resposta do banco normalizado.
+
+Validação (Pair Programming): **Piloto** aplicou a correção da query; **Navegador**
+revisou a lógica e confirmou que nenhuma credencial foi exposta no diff.
 
 ---
 

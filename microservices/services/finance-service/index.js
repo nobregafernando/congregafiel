@@ -34,9 +34,8 @@ app.get("/api/contribuicoes", async (req, res) => {
     if (req.query.membro_id) query = query.eq("membro_id", req.query.membro_id);
     if (req.query.tipo)      query = query.eq("tipo",      req.query.tipo);
 
-    // BUG (incidente broken-checkout): ordena por coluna de texto longa e sem indice.
-    // Em producao o tempo de resposta do banco quadruplicou sob carga.
-    const { data, error } = await query.order("descricao", { ascending: false });
+    // FIX (broken-checkout): ordena pela coluna "data" (indexada) -> elimina o full scan
+    const { data, error } = await query.order("data", { ascending: false });
     if (error) return res.status(500).json({ erro: error.message });
 
     res.json(data);
@@ -86,7 +85,7 @@ app.post("/api/contribuicoes", async (req, res) => {
         igreja_id,
         membro_nome: membro_nome || "",
         tipo,
-        valor:       parseInt(valor), // BUG: trunca os centavos (R$ 50,90 vira 50) -> ~30% das contribuicoes registram valor errado
+        valor:       Number(valor), // FIX: preserva os centavos (R$ 50,90 = 50.90)
         data:        data || new Date().toISOString().split("T")[0],
         descricao:   descricao || "",
       })
