@@ -1,7 +1,7 @@
 {
   "servico": "finance-service",
   "porta": 4005,
-  "db_timeout_ms": 5000,
+  "db_timeout_ms": 4500,
   "max_retries": 3,
   "comentario_seguranca": "NUNCA colocar SUPABASE_SECRET_KEY/API keys aqui. Segredos ficam no .env (ignorado pelo git)."
 }
